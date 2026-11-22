@@ -1,7 +1,7 @@
 from datetime import datetime
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
 
 TaskType = Literal["bug", "feature", "chore"]
 Status = Literal["planned", "in_progress", "done"]
@@ -34,3 +34,19 @@ class TaskCard(BaseModel):
 
 class TaskRead(TaskCard):
     description: str
+
+
+class TaskUpdate(Input):
+    title: Title | None = None
+    description: Description | None = None
+    type: TaskType | None = None
+    status: Status | None = None
+
+    @model_validator(mode="after")
+    def check_changes(self) -> Self:
+        if not self.model_fields_set:
+            raise ValueError("Укажите хотя бы одно изменение")
+        for field in self.model_fields_set:
+            if getattr(self, field) is None:
+                raise ValueError(f"Поле {field} не может быть null")
+        return self
