@@ -2,7 +2,7 @@ from app.db import session_factory
 from app.models import User
 
 
-async def test_registration_and_login(api):
+async def test_registration_and_search(api):
     login = {"login": "Anna", "password": "Test-123"}
     data = {**login, "first_name": " Анна ", "last_name": "Иванова"}
     register = "/auth/register"
@@ -26,4 +26,7 @@ async def test_registration_and_login(api):
     await api("POST", register, expected=409, json=data)
     bad = {**login, "login": "' OR 1=1 --"}
     await api("POST", "/auth/login", expected=422, json=bad)
-    await api("POST", "/auth/login", json=login)
+    tokens = await api("POST", "/auth/login", json=login)
+    anna = {"Authorization": "Bearer " + tokens["access_token"]}
+    assert await api("GET", "/users?login=ANNA", anna) == user
+    await api("GET", "/users?login=missing", anna, 404)

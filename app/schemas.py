@@ -1,7 +1,14 @@
 from datetime import datetime
 from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, ConfigDict, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 TaskType = Literal["bug", "feature", "chore"]
 Status = Literal["planned", "in_progress", "done"]
@@ -15,7 +22,20 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+def unique_ids(ids: list[int]) -> list[int]:
+    if len(ids) != len(set(ids)):
+        raise ValueError("Участник указан дважды")
+    return ids
+
+
+UserId = Annotated[int, Field(gt=0, le=2_147_483_647, strict=True)]
+Members = Annotated[
+    list[UserId], Field(max_length=1000), AfterValidator(unique_ids)
+]
+
+
 class TaskCreate(Input):
+    member_ids: Members = Field(default_factory=list)
     title: Title
     description: Description = ""
     type: TaskType
@@ -33,10 +53,12 @@ class TaskCard(BaseModel):
 
 
 class TaskRead(TaskCard):
+    member_ids: list[int]
     description: str
 
 
 class TaskUpdate(Input):
+    member_ids: Members | None = None
     title: Title | None = None
     description: Description | None = None
     type: TaskType | None = None

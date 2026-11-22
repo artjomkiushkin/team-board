@@ -6,8 +6,14 @@ from sqlalchemy.exc import IntegrityError
 
 from app.db import Database
 from app.models import User
-from app.schemas import Credentials, Registration, Tokens, UserRead
-from app.security import issue_token, passwords
+from app.schemas import (
+    Credentials,
+    Login,
+    Registration,
+    Tokens,
+    UserRead,
+)
+from app.security import CurrentUser, issue_token, passwords
 
 router = APIRouter(tags=["Пользователи"])
 
@@ -42,3 +48,12 @@ async def login(data: Credentials, db: Database) -> Tokens:
         access_token=issue_token(user, "access"),
         refresh_token=issue_token(user, "refresh"),
     )
+
+
+@router.get("/users", response_model=UserRead)
+async def find_user(login: Login, user: CurrentUser, db: Database):
+    """Ищет исполнителя по точному логину."""
+    member = await db.scalar(select(User).where(User.login == login))
+    if member is None:
+        raise HTTPException(404, "Пользователь не найден")
+    return member

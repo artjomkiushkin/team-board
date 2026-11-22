@@ -22,10 +22,27 @@ async def get_task(
     return task
 
 
+async def find_members(db: AsyncSession, ids: list[int]) -> list[User]:
+    if not ids:
+        return []
+    query = select(User).where(User.id.in_(ids)).order_by(User.id)
+    members = list(await db.scalars(query))
+    if len(members) != len(ids):
+        raise HTTPException(
+            422, "В списке участников есть неизвестный пользователь"
+        )
+    return members
+
+
 async def create_task(
     db: AsyncSession, data: TaskCreate, author_id: int
 ) -> Task:
-    task = Task(**data.model_dump(), author_id=author_id, members=[])
+    members = await find_members(db, data.member_ids)
+    task = Task(
+        **data.model_dump(exclude={"member_ids"}),
+        author_id=author_id,
+        members=members,
+    )
     db.add(task)
     await db.commit()
     return task
@@ -38,6 +55,8 @@ async def update_task(
     changes = data.model_dump(exclude_unset=True)
     if task.author_id != user_id and set(changes) != {"status"}:
         raise HTTPException(403, "Участник может изменить только статус")
+    if "member_ids" in changes:
+        task.members = await find_members(db, changes.pop("member_ids"))
     for field, value in changes.items():
         setattr(task, field, value)
     await db.commit()
