@@ -4,3 +4,5 @@ uvicorn==0.38.0
 SQLAlchemy[asyncio]==2.0.44
 asyncpg==0.30.0
 alembic==1.17.2
+PyJWT==2.12.1
+pwdlib[argon2]==0.3.0

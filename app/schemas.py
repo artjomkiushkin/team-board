@@ -50,3 +50,46 @@ class TaskUpdate(Input):
             if getattr(self, field) is None:
                 raise ValueError(f"Поле {field} не может быть null")
         return self
+
+
+Name = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
+]
+Login = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        to_lower=True,
+        min_length=3,
+        max_length=40,
+        pattern=r"^[a-zA-Z0-9_.-]+$",
+    ),
+]
+Password = Annotated[str, StringConstraints(min_length=8, max_length=128)]
+
+
+class Credentials(Input):
+    login: Login
+    password: Password
+
+
+class Registration(Credentials):
+    first_name: Name
+    last_name: Name
+
+
+class UserRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    login: str
+    first_name: str
+    last_name: str
+
+
+class AccessToken(BaseModel):
+    access_token: str
+
+
+class Tokens(AccessToken):
+    refresh_token: str
