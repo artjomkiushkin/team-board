@@ -1,0 +1,41 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Path
+
+from app import tasks
+from app.db import Database
+from app.schemas import (
+    TaskCreate,
+    TaskRead,
+    TaskUpdate,
+)
+from app.security import CurrentUser
+
+router = APIRouter(tags=["Задачи"])
+TaskId = Annotated[int, Path(gt=0, le=2_147_483_647)]
+
+
+@router.post("/tasks", status_code=201, response_model=TaskRead)
+async def create_task(data: TaskCreate, user: CurrentUser, db: Database):
+    """Создает запланированную задачу от имени текущего пользователя."""
+    return await tasks.create_task(db, data, user.id)
+
+
+@router.get("/tasks/{task_id}", response_model=TaskRead)
+async def read_task(task_id: TaskId, user: CurrentUser, db: Database):
+    """Открывает задачу для автора и участников."""
+    return await tasks.get_task(db, task_id, user.id)
+
+
+@router.patch("/tasks/{task_id}", response_model=TaskRead)
+async def edit_task(
+    task_id: TaskId, data: TaskUpdate, user: CurrentUser, db: Database
+):
+    """Автор редактирует карточку, участник может менять статус."""
+    return await tasks.update_task(db, task_id, data, user.id)
+
+
+@router.delete("/tasks/{task_id}", status_code=204)
+async def delete_task(task_id: TaskId, user: CurrentUser, db: Database):
+    """Удаляет задачу и ее назначения по запросу автора."""
+    await tasks.delete_task(db, task_id, user.id)
