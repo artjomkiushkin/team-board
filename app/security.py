@@ -1,4 +1,5 @@
 import os
+from asyncio import to_thread
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import uuid4
@@ -18,6 +19,14 @@ if len(secret) < 32:
     raise RuntimeError("JWT_SECRET должен содержать не менее 32 символов")
 
 bearer = HTTPBearer(auto_error=False)
+
+
+async def hash_password(password: str) -> str:
+    return await to_thread(passwords.hash, password)
+
+
+async def verify_password(password: str, password_hash: str) -> bool:
+    return await to_thread(passwords.verify, password, password_hash)
 
 
 def issue_token(user: User, kind: str) -> str:
