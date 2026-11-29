@@ -1,0 +1,44 @@
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+from app.db import session_factory
+from app.models import Task
+
+
+async def test_filters_and_pages(api, team):
+    (a, anna), (b, boris), _ = team
+    start = datetime(2026, 1, 1, tzinfo=ZoneInfo("Europe/Moscow"))
+    first = Task(
+        title="А", type="bug", status="done", author_id=a, created_at=start
+    )
+    second = Task(title="Б", type="chore", author_id=a, created_at=start)
+    tomorrow = start + timedelta(days=1)
+    third = Task(title="В", type="bug", author_id=b, created_at=tomorrow)
+    async with session_factory() as db:
+        db.add_all([first, second, third])
+        await db.commit()
+    assert (await api("GET", "/tasks", anna))["total"] == 2
+    await api("PATCH", f"/tasks/{third.id}", boris, json={"member_ids": [a]})
+    filters = f"type=bug&author_id={a}&date=2026-01-01"
+    for query, ids in [
+        ("type=bug", [third.id, first.id]),
+        ("date=2026-01-01", [second.id, first.id]),
+        ("status=done", [first.id]),
+        (f"author_id={b}", [third.id]),
+        (filters + "&status=done", [first.id]),
+        (filters + "&status=planned", []),
+    ]:
+        page = await api("GET", "/tasks?" + query, anna)
+        assert page["total"] == len(ids)
+        assert [item["id"] for item in page["items"]] == ids
+
+    pages = [[third.id], [second.id], [first.id], []]
+    for number, ids in enumerate(pages, start=1):
+        page = await api("GET", f"/tasks?size=1&page={number}", anna)
+        assert page["total"] == 3 and page["page"] == number
+        assert page["size"] == 1
+        assert [item["id"] for item in page["items"]] == ids
+    await api("GET", "/tasks?size=100", anna)
+    invalid = ["size=101", "size=0", "page=0", "status=new", "author_id=-1"]
+    for query in invalid + ["date=2026-02-29"]:
+        await api("GET", "/tasks?" + query, anna, 422)

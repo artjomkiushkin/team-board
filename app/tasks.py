@@ -1,9 +1,9 @@
 from fastapi import HTTPException
-from sqlalchemy import or_, select
+from sqlalchemy import Date, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Task, User
-from app.schemas import TaskCreate, TaskUpdate
+from app.schemas import TaskCreate, TaskFilters, TaskPage, TaskUpdate
 
 
 def visible_to(user_id: int):
@@ -69,3 +69,31 @@ async def delete_task(db: AsyncSession, task_id: int, user_id: int) -> None:
         raise HTTPException(403, "Только автор может удалить задачу")
     await db.delete(task)
     await db.commit()
+
+
+async def list_tasks(
+    db: AsyncSession, user_id: int, filters: TaskFilters
+) -> TaskPage:
+    conditions = [visible_to(user_id)]
+    if filters.type:
+        conditions.append(Task.type == filters.type)
+    if filters.status:
+        conditions.append(Task.status == filters.status)
+    if filters.author_id:
+        conditions.append(Task.author_id == filters.author_id)
+    if filters.date:
+        local_time = func.timezone("Europe/Moscow", Task.created_at)
+        conditions.append(cast(local_time, Date) == filters.date)
+
+    total = await db.scalar(select(func.count(Task.id)).where(*conditions))
+    query = (
+        select(Task)
+        .where(*conditions)
+        .order_by(Task.created_at.desc(), Task.id.desc())
+        .offset((filters.page - 1) * filters.size)
+        .limit(filters.size)
+    )
+    items = list(await db.scalars(query))
+    return TaskPage(
+        items=items, total=total, page=filters.page, size=filters.size
+    )

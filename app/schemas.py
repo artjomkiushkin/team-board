@@ -1,3 +1,4 @@
+from datetime import date as Date
 from datetime import datetime
 from typing import Annotated, Literal, Self
 
@@ -72,6 +73,22 @@ class TaskUpdate(Input):
             if getattr(self, field) is None:
                 raise ValueError(f"Поле {field} не может быть null")
         return self
+
+
+class TaskFilters(Input):
+    type: TaskType | None = None
+    status: Status | None = None
+    author_id: int | None = Field(default=None, gt=0, le=2_147_483_647)
+    date: Date | None = None
+    page: int = Field(default=1, ge=1, le=2_147_483_647)
+    size: int = Field(default=20, ge=1, le=100)
+
+
+class TaskPage(BaseModel):
+    items: list[TaskRead]
+    total: int
+    page: int
+    size: int
 
 
 Name = Annotated[

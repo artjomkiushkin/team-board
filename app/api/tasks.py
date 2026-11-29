@@ -1,11 +1,13 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Path
+from fastapi import APIRouter, Path, Query
 
 from app import tasks
 from app.db import Database
 from app.schemas import (
     TaskCreate,
+    TaskFilters,
+    TaskPage,
     TaskRead,
     TaskUpdate,
 )
@@ -19,6 +21,14 @@ TaskId = Annotated[int, Path(gt=0, le=2_147_483_647)]
 async def create_task(data: TaskCreate, user: CurrentUser, db: Database):
     """Создает запланированную задачу от имени текущего пользователя."""
     return await tasks.create_task(db, data, user.id)
+
+
+@router.get("/tasks")
+async def list_tasks(
+    filters: Annotated[TaskFilters, Query()], user: CurrentUser, db: Database
+) -> TaskPage:
+    """Выбирает доступные задачи. Дата создания указана по Москве."""
+    return await tasks.list_tasks(db, user.id, filters)
 
 
 @router.get("/tasks/{task_id}", response_model=TaskRead)
