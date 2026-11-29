@@ -71,9 +71,7 @@ async def delete_task(db: AsyncSession, task_id: int, user_id: int) -> None:
     await db.commit()
 
 
-async def list_tasks(
-    db: AsyncSession, user_id: int, filters: TaskFilters
-) -> TaskPage:
+def get_task_conditions(user_id: int, filters: TaskFilters):
     conditions = [visible_to(user_id)]
     if filters.type:
         conditions.append(Task.type == filters.type)
@@ -84,7 +82,13 @@ async def list_tasks(
     if filters.date:
         local_time = func.timezone("Europe/Moscow", Task.created_at)
         conditions.append(cast(local_time, Date) == filters.date)
+    return conditions
 
+
+async def list_tasks(
+    db: AsyncSession, user_id: int, filters: TaskFilters
+) -> TaskPage:
+    conditions = get_task_conditions(user_id, filters)
     total = await db.scalar(select(func.count(Task.id)).where(*conditions))
     query = (
         select(Task)
