@@ -56,3 +56,16 @@ async def api():
                 return result.json()
 
         yield send
+
+
+@pytest.fixture
+async def team(api):
+    users = []
+    for login in ("anna", "boris", "vera"):
+        data = {"login": login, "password": "Testing-123"}
+        profile = {**data, "first_name": login, "last_name": "Иванова"}
+        user = await api("POST", "/auth/register", expected=201, json=profile)
+        tokens = await api("POST", "/auth/login", json=data)
+        headers = {"Authorization": "Bearer " + tokens["access_token"]}
+        users.append((user["id"], headers))
+    return users
