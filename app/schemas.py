@@ -145,3 +145,12 @@ class AccessToken(BaseModel):
 
 class Tokens(AccessToken):
     refresh_token: str
+
+
+class Refresh(Input):
+    refresh_token: str
+
+
+class PasswordChange(Input):
+    old_password: Password
+    new_password: Password
