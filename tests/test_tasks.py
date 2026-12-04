@@ -29,6 +29,8 @@ async def test_task_and_members(api, team):
         assert result["member_ids"] == ids
     await api("GET", path, boris, 404)
     assert (await api("GET", "/tasks", boris))["total"] == 0
+    assert (await api("GET", "/stats", boris))["total"] == 0
+    assert (await api("GET", "/board", boris))["planned"] == []
 
     await api("DELETE", path, anna, 204)
     await api("GET", path, anna, 404)

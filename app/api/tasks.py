@@ -5,6 +5,8 @@ from fastapi import APIRouter, Path, Query
 from app import tasks
 from app.db import Database
 from app.schemas import (
+    Board,
+    Statistics,
     TaskCreate,
     TaskFilters,
     TaskPage,
@@ -49,3 +51,15 @@ async def edit_task(
 async def delete_task(task_id: TaskId, user: CurrentUser, db: Database):
     """Удаляет задачу и ее назначения по запросу автора."""
     await tasks.delete_task(db, task_id, user.id)
+
+
+@router.get("/board")
+async def board(user: CurrentUser, db: Database) -> Board:
+    """Группирует видимые задачи по колонкам."""
+    return await tasks.get_board(db, user.id)
+
+
+@router.get("/stats")
+async def stats(user: CurrentUser, db: Database) -> Statistics:
+    """Показывает общее число задач и количество в каждом статусе."""
+    return await tasks.get_stats(db, user.id)

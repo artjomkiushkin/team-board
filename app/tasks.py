@@ -1,9 +1,18 @@
 from fastapi import HTTPException
 from sqlalchemy import Date, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import lazyload
 
 from app.models import Task, User
-from app.schemas import TaskCreate, TaskFilters, TaskPage, TaskUpdate
+from app.schemas import (
+    Board,
+    Statistics,
+    TaskCard,
+    TaskCreate,
+    TaskFilters,
+    TaskPage,
+    TaskUpdate,
+)
 
 
 def visible_to(user_id: int):
@@ -101,3 +110,26 @@ async def list_tasks(
     return TaskPage(
         items=items, total=total, page=filters.page, size=filters.size
     )
+
+
+async def get_board(db: AsyncSession, user_id: int) -> Board:
+    query = (
+        select(Task)
+        .options(lazyload(Task.members))
+        .where(visible_to(user_id))
+        .order_by(Task.created_at.desc(), Task.id.desc())
+    )
+    board = Board()
+    for task in await db.scalars(query):
+        getattr(board, task.status).append(TaskCard.model_validate(task))
+    return board
+
+
+async def get_stats(db: AsyncSession, user_id: int) -> Statistics:
+    query = (
+        select(Task.status, func.count(Task.id))
+        .where(visible_to(user_id))
+        .group_by(Task.status)
+    )
+    counts = dict((await db.execute(query)).all())
+    return Statistics(total=sum(counts.values()), **counts)

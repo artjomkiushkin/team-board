@@ -91,6 +91,19 @@ class TaskPage(BaseModel):
     size: int
 
 
+class Board(BaseModel):
+    planned: list[TaskCard] = Field(default_factory=list)
+    in_progress: list[TaskCard] = Field(default_factory=list)
+    done: list[TaskCard] = Field(default_factory=list)
+
+
+class Statistics(BaseModel):
+    total: int
+    planned: int = 0
+    in_progress: int = 0
+    done: int = 0
+
+
 Name = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
 ]

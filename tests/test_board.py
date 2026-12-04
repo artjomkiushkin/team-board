@@ -42,3 +42,29 @@ async def test_filters_and_pages(api, team):
     invalid = ["size=101", "size=0", "page=0", "status=new", "author_id=-1"]
     for query in invalid + ["date=2026-02-29"]:
         await api("GET", "/tasks?" + query, anna, 422)
+
+
+async def test_board_and_stats(api, team):
+    (a, anna), (b, boris), (v, vera) = team
+    empty = {"planned": [], "in_progress": [], "done": []}
+    assert await api("GET", "/board", anna) == empty
+    tasks = [("Поиск", "done"), ("Меню", "done"), ("Корзина", "in_progress")]
+    for title, status in tasks:
+        data = {"title": title, "type": "feature", "member_ids": [a, b, v]}
+        task = await api("POST", "/tasks", anna, 201, json=data)
+        path = f"/tasks/{task['id']}"
+        await api("PATCH", path, boris, json={"status": status})
+    board = await api("GET", "/board", anna)
+    assert {item["title"] for item in board["done"]} == {"Поиск", "Меню"}
+    assert [item["title"] for item in board["in_progress"]] == ["Корзина"]
+    assert board["planned"] == []
+
+    path = f"/tasks/{board['done'][0]['id']}"
+    await api("PATCH", path, vera, json={"status": "done"})
+    for user in [anna, boris, vera]:
+        stats = await api("GET", "/stats", user)
+        assert stats == {"total": 3, "planned": 0, "in_progress": 1, "done": 2}
+    await api("PATCH", path, anna, json={"status": "in_progress"})
+    assert (await api("GET", "/stats", anna))["done"] == 1
+    await api("DELETE", path, anna, 204)
+    assert (await api("GET", "/stats", anna))["total"] == 2
