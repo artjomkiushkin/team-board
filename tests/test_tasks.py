@@ -62,3 +62,13 @@ async def test_task_validation(api, team):
         assert error["detail"]
     assert await api("GET", path, anna) == task
     await api("GET", "/tasks/0", anna, 422)
+
+
+async def test_guest(api):
+    paths = ["/tasks", "/tasks/1", "/board", "/stats"]
+    for path in [*paths, "/users?login=anna"]:
+        await api("GET", path, expected=401)
+    await api("POST", "/tasks", expected=401)
+    await api("PATCH", "/auth/password", expected=401)
+    await api("PATCH", "/tasks/1", expected=401)
+    await api("DELETE", "/tasks/1", expected=401)
