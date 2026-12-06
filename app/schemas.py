@@ -11,6 +11,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.constants import MAX_INT32
+
 TaskType = Literal["bug", "feature", "chore"]
 Status = Literal["planned", "in_progress", "done"]
 Title = Annotated[
@@ -29,7 +31,7 @@ def unique_ids(ids: list[int]) -> list[int]:
     return ids
 
 
-UserId = Annotated[int, Field(gt=0, le=2_147_483_647, strict=True)]
+UserId = Annotated[int, Field(gt=0, le=MAX_INT32, strict=True)]
 Members = Annotated[
     list[UserId], Field(max_length=1000), AfterValidator(unique_ids)
 ]
@@ -78,9 +80,9 @@ class TaskUpdate(Input):
 class TaskFilters(Input):
     type: TaskType | None = None
     status: Status | None = None
-    author_id: int | None = Field(default=None, gt=0, le=2_147_483_647)
+    author_id: int | None = Field(default=None, gt=0, le=MAX_INT32)
     date: Date | None = None
-    page: int = Field(default=1, ge=1, le=2_147_483_647)
+    page: int = Field(default=1, ge=1, le=MAX_INT32)
     size: int = Field(default=20, ge=1, le=100)
 
 

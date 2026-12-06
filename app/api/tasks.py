@@ -3,6 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Path, Query
 
 from app import tasks
+from app.constants import MAX_INT32
 from app.db import Database
 from app.schemas import (
     Board,
@@ -16,7 +17,7 @@ from app.schemas import (
 from app.security import CurrentUser
 
 router = APIRouter(tags=["Задачи"])
-TaskId = Annotated[int, Path(gt=0, le=2_147_483_647)]
+TaskId = Annotated[int, Path(gt=0, le=MAX_INT32)]
 
 
 @router.post("/tasks", status_code=201, response_model=TaskRead)

@@ -10,6 +10,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pwdlib import PasswordHash
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.constants import JWT_ALGORITHM, MAX_INT32
 from app.db import Database
 from app.models import User
 
@@ -38,29 +39,35 @@ def issue_token(user: User, kind: str) -> str:
         "exp": datetime.now(UTC) + lifetime,
         "jti": uuid4().hex,
     }
-    return jwt.encode(claims, secret, algorithm="HS256")
+    return jwt.encode(claims, secret, algorithm=JWT_ALGORITHM)
 
 
-async def token_owner(db: AsyncSession, token: str, kind: str) -> User:
-    error = HTTPException(
-        401, "Недействительный токен", headers={"WWW-Authenticate": "Bearer"}
-    )
+def unauthorized(message: str = "Недействительный токен") -> HTTPException:
+    return HTTPException(401, message, headers={"WWW-Authenticate": "Bearer"})
+
+
+def decode_token(token: str, kind: str) -> tuple[int, int]:
     try:
         claims = jwt.decode(
             token,
             secret,
-            algorithms=["HS256"],
+            algorithms=[JWT_ALGORITHM],
             options={"require": ["sub", "exp", "kind", "version"]},
         )
         user_id = int(claims["sub"])
     except (jwt.InvalidTokenError, ValueError, TypeError):
-        raise error from None
+        raise unauthorized() from None
 
-    if claims["kind"] != kind or not 0 < user_id <= 2_147_483_647:
-        raise error
+    if claims["kind"] != kind or not 0 < user_id <= MAX_INT32:
+        raise unauthorized()
+    return user_id, claims["version"]
+
+
+async def token_owner(db: AsyncSession, token: str, kind: str) -> User:
+    user_id, version = decode_token(token, kind)
     user = await db.get(User, user_id)
-    if user is None or user.token_version != claims["version"]:
-        raise error
+    if user is None or user.token_version != version:
+        raise unauthorized()
     return user
 
 
@@ -71,9 +78,7 @@ async def current_user(
     ],
 ) -> User:
     if credentials is None:
-        raise HTTPException(
-            401, "Войдите в систему", headers={"WWW-Authenticate": "Bearer"}
-        )
+        raise unauthorized("Войдите в систему")
     return await token_owner(db, credentials.credentials, "access")
 
 

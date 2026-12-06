@@ -2,19 +2,25 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 
+from app.constants import JWT_ALGORITHM
 from app.db import session_factory
 from app.models import User
 from app.security import secret
 
 
+def bearer(token):
+    return {"Authorization": "Bearer " + token}
+
+
 async def test_registration_and_search(api):
-    login = {"login": "Anna", "password": "Test-123"}
-    data = {**login, "first_name": " Анна ", "last_name": "Иванова"}
+    login = {"login": "anna", "password": "Test-123"}
+    profile = {**login, "first_name": " Анна ", "last_name": "Иванова"}
     register = "/auth/register"
-    short = {**data, "password": "private"}
+    short = {**profile, "password": "private"}
     error = await api("POST", register, expected=422, json=short)
     assert "private" not in str(error)
-    user = await api("POST", register, expected=201, json=data)
+    mixed_case = {**profile, "login": "Anna"}
+    user = await api("POST", register, expected=201, json=mixed_case)
     assert user == {
         "id": user["id"],
         "login": "anna",
@@ -26,15 +32,25 @@ async def test_registration_and_search(api):
         assert stored.startswith("$argon2id$")
         assert login["password"] not in stored
 
-    data["login"] = "anna"
-    login["login"] = "anna"
-    await api("POST", register, expected=409, json=data)
+    await api("POST", register, expected=409, json=profile)
     bad = {**login, "login": "' OR 1=1 --"}
     await api("POST", "/auth/login", expected=422, json=bad)
     tokens = await api("POST", "/auth/login", json=login)
-    anna = {"Authorization": "Bearer " + tokens["access_token"]}
+    anna = bearer(tokens["access_token"])
     assert await api("GET", "/users?login=ANNA", anna) == user
     await api("GET", "/users?login=missing", anna, 404)
+
+
+async def check_invalid_tokens(api, tokens):
+    access = tokens["access_token"]
+    claims = jwt.decode(access, secret, algorithms=[JWT_ALGORITHM])
+    claims["exp"] = datetime.now(UTC) - timedelta(minutes=1)
+    expired = jwt.encode(claims, secret, algorithm=JWT_ALGORITHM)
+    for invalid in [expired, access + "invalid", tokens["refresh_token"]]:
+        await api("GET", "/stats", bearer(invalid), 401)
+
+    wrong = {"refresh_token": access}
+    await api("POST", "/auth/refresh", expected=401, json=wrong)
 
 
 async def test_tokens_and_password(api):
@@ -44,17 +60,12 @@ async def test_tokens_and_password(api):
     tokens = await api("POST", "/auth/login", json=login)
     access = tokens["access_token"]
     refresh = {"refresh_token": tokens["refresh_token"]}
-    claims = jwt.decode(access, secret, algorithms=["HS256"])
-    claims["exp"] = datetime.now(UTC) - timedelta(minutes=1)
-    expired = jwt.encode(claims, secret, algorithm="HS256")
-    for invalid in [expired, access + "invalid", tokens["refresh_token"]]:
-        await api("GET", "/stats", {"Authorization": "Bearer " + invalid}, 401)
+    await check_invalid_tokens(api, tokens)
 
     url = "/auth/refresh"
-    await api("POST", url, expected=401, json={"refresh_token": access})
     renewed = await api("POST", url, json=refresh)
     assert renewed["access_token"] != access
-    vera = {"Authorization": "Bearer " + renewed["access_token"]}
+    vera = bearer(renewed["access_token"])
     await api("GET", "/board", vera)
     for old, new, code in [
         ("wrong-pass", "new-password", 401),
