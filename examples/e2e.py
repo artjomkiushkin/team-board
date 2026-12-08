@@ -16,20 +16,38 @@ def register(api: Client, name: str) -> tuple[str, dict, str]:
     return login, headers, tokens["refresh_token"]
 
 
+def create_task(api: Client, author: dict, logins: list[str]) -> dict:
+    members = []
+    for login in logins:
+        response = api.get("/users", params={"login": login}, headers=author)
+        members.append(response.raise_for_status().json()["id"])
+
+    data = {"title": "Исправить поиск", "type": "bug", "member_ids": members}
+    created = api.post("/tasks", headers=author, json=data)
+    assert created.status_code == 201
+    task = created.json()
+    assert task["status"] == "planned" and task["member_ids"] == members
+    return task
+
+
+def check_filters(api: Client, author: dict, task: dict) -> None:
+    created_at = datetime.fromisoformat(task["created_at"])
+    day = created_at.astimezone(ZoneInfo("Europe/Moscow")).date()
+    filters = {
+        "type": "bug",
+        "author_id": task["author_id"],
+        "date": day,
+        "status": "done",
+    }
+    page = api.get("/tasks", headers=author, params=filters).json()
+    assert page["total"] == 1 and page["items"][0]["id"] == task["id"]
+
+
 def check_board(api: Client) -> None:
     _, anna, refresh = register(api, "Анна")
     login_b, boris, _ = register(api, "Борис")
     login_v, vera, _ = register(api, "Вера")
-    members = []
-    for login in [login_b, login_v]:
-        response = api.get("/users", params={"login": login}, headers=anna)
-        members.append(response.raise_for_status().json()["id"])
-
-    data = {"title": "Исправить поиск", "type": "bug", "member_ids": members}
-    created = api.post("/tasks", headers=anna, json=data)
-    assert created.status_code == 201
-    task = created.json()
-    assert task["status"] == "planned" and task["member_ids"] == members
+    task = create_task(api, anna, [login_b, login_v])
     path = f"/tasks/{task['id']}"
     assert api.get(path, headers=boris).json() == task
     assert api.delete(path, headers=boris).status_code == 403
@@ -42,16 +60,7 @@ def check_board(api: Client) -> None:
     token = api.post("/auth/refresh", json={"refresh_token": refresh})
     assert token.status_code == 200
     anna = {"Authorization": "Bearer " + token.json()["access_token"]}
-    created_at = datetime.fromisoformat(task["created_at"])
-    day = created_at.astimezone(ZoneInfo("Europe/Moscow")).date()
-    filters = {
-        "type": "bug",
-        "author_id": task["author_id"],
-        "date": day,
-        "status": "done",
-    }
-    page = api.get("/tasks", headers=anna, params=filters).json()
-    assert page["total"] == 1 and page["items"][0]["id"] == task["id"]
+    check_filters(api, anna, task)
     for headers in [anna, boris, vera]:
         assert api.get("/stats", headers=headers).json()["done"] == 1
 
