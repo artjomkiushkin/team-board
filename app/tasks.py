@@ -22,11 +22,12 @@ def visible_to(user_id: int):
 async def get_task(
     db: AsyncSession, task_id: int, user_id: int, *, for_update: bool = False
 ) -> Task:
-    query = select(Task).where(Task.id == task_id, visible_to(user_id))
-    if for_update:
-        query = query.with_for_update()
-    task = await db.scalar(query)
-    if task is None:
+    task = await db.get(
+        Task, task_id, with_for_update=for_update, populate_existing=True
+    )
+    if task is None or (
+        task.author_id != user_id and user_id not in task.member_ids
+    ):
         raise HTTPException(404, "Задача не найдена")
     return task
 
