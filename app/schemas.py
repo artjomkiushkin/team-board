@@ -1,6 +1,6 @@
 from datetime import date as Date
 from datetime import datetime
-from typing import Annotated, Literal, Self
+from typing import Annotated, Literal, TypedDict
 
 from pydantic import (
     AfterValidator,
@@ -8,17 +8,19 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
-    model_validator,
+    with_config,
 )
 
 from app.constants import MAX_INT32
 
 TaskType = Literal["bug", "feature", "chore"]
 Status = Literal["planned", "in_progress", "done"]
+Text = Annotated[str, StringConstraints(pattern=r"^[^\x00]*$")]
 Title = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)
+    Text,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=200),
 ]
-Description = Annotated[str, StringConstraints(max_length=2000)]
+Description = Annotated[Text, StringConstraints(max_length=2000)]
 
 
 class Input(BaseModel):
@@ -60,21 +62,13 @@ class TaskRead(TaskCard):
     description: str
 
 
-class TaskUpdate(Input):
-    member_ids: Members | None = None
-    title: Title | None = None
-    description: Description | None = None
-    type: TaskType | None = None
-    status: Status | None = None
-
-    @model_validator(mode="after")
-    def check_changes(self) -> Self:
-        if not self.model_fields_set:
-            raise ValueError("Укажите хотя бы одно изменение")
-        for field in self.model_fields_set:
-            if getattr(self, field) is None:
-                raise ValueError(f"Поле {field} не может быть null")
-        return self
+@with_config(extra="forbid", json_schema_extra={"minProperties": 1})
+class TaskUpdate(TypedDict, total=False):
+    member_ids: Members
+    title: Title
+    description: Description
+    type: TaskType
+    status: Status
 
 
 class TaskFilters(Input):
@@ -84,7 +78,6 @@ class TaskFilters(Input):
     date: Date | None = None
     page: int = Field(default=1, ge=1, le=MAX_INT32)
     size: int = Field(default=20, ge=1, le=100)
-
 
 class TaskPage(BaseModel):
     items: list[TaskRead]
@@ -107,7 +100,7 @@ class Statistics(BaseModel):
 
 
 Name = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
+    Text, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)
 ]
 Login = Annotated[
     str,
@@ -119,7 +112,7 @@ Login = Annotated[
         pattern=r"^[a-zA-Z0-9_.-]+$",
     ),
 ]
-Password = Annotated[str, StringConstraints(min_length=8, max_length=128)]
+Password = Annotated[Text, StringConstraints(min_length=8, max_length=128)]
 
 
 class Credentials(Input):
@@ -150,7 +143,7 @@ class Tokens(AccessToken):
 
 
 class Refresh(Input):
-    refresh_token: str
+    refresh_token: Text
 
 
 class PasswordChange(Input):

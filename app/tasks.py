@@ -61,8 +61,10 @@ async def create_task(
 async def update_task(
     db: AsyncSession, task_id: int, data: TaskUpdate, user_id: int
 ) -> Task:
+    if not data:
+        raise HTTPException(422, "Укажите хотя бы одно изменение")
     task = await get_task(db, task_id, user_id, for_update=True)
-    changes = data.model_dump(exclude_unset=True)
+    changes = data.copy()
     if task.author_id != user_id and set(changes) != {"status"}:
         raise HTTPException(403, "Участник может изменить только статус")
     if "member_ids" in changes:

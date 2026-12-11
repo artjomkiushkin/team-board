@@ -50,11 +50,13 @@ async def test_task_validation(api, team):
     for changes in [
         {},
         {"title": "  "},
+        {"title": "x\x00y"},
         {"author_id": user_id},
         {"type": "other"},
         {"status": "closed"},
         {"description": "я" * 2001},
         {"description": None},
+        {"member_ids": None},
         {"member_ids": [0]},
         {"member_ids": [user_id, user_id]},
     ]:
