@@ -38,9 +38,7 @@ async def find_members(db: AsyncSession, ids: list[int]) -> list[User]:
     query = select(User).where(User.id.in_(ids)).order_by(User.id)
     members = list(await db.scalars(query))
     if len(members) != len(ids):
-        raise HTTPException(
-            422, "В списке участников есть неизвестный пользователь"
-        )
+        raise HTTPException(422, "Неизвестный участник")
     return members
 
 
@@ -49,7 +47,9 @@ async def create_task(
 ) -> Task:
     members = await find_members(db, data.member_ids)
     task = Task(
-        **data.model_dump(exclude={"member_ids"}),
+        title=data.title,
+        description=data.description,
+        type=data.type,
         author_id=author_id,
         members=members,
     )
