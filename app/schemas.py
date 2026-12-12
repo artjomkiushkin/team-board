@@ -104,6 +104,30 @@ class TaskPage(Page):
     items: list[TaskRead]
 
 
+class CommentInput(Input):
+    text: Annotated[
+        Text,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=2000
+        ),
+    ]
+
+
+class CommentRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    task_id: int
+    author_id: int
+    text: str
+    created_at: datetime
+    updated_at: datetime | None
+
+
+class CommentPage(Page):
+    items: list[CommentRead]
+
+
 class Board(BaseModel):
     planned: list[TaskCard] = Field(default_factory=list)
     in_progress: list[TaskCard] = Field(default_factory=list)
