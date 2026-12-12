@@ -3,6 +3,7 @@ from sqlalchemy import Date, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload
 
+from app.db import paginate
 from app.models import Task, User
 from app.schemas import (
     Board,
@@ -10,7 +11,6 @@ from app.schemas import (
     TaskCard,
     TaskCreate,
     TaskFilters,
-    TaskPage,
     TaskUpdate,
 )
 
@@ -97,22 +97,14 @@ def get_task_conditions(user_id: int, filters: TaskFilters):
     return conditions
 
 
-async def list_tasks(
-    db: AsyncSession, user_id: int, filters: TaskFilters
-) -> TaskPage:
+async def list_tasks(db: AsyncSession, user_id: int, filters: TaskFilters):
     conditions = get_task_conditions(user_id, filters)
-    total = await db.scalar(select(func.count(Task.id)).where(*conditions))
     query = (
         select(Task)
         .where(*conditions)
         .order_by(Task.created_at.desc(), Task.id.desc())
-        .offset((filters.page - 1) * filters.size)
-        .limit(filters.size)
     )
-    items = list(await db.scalars(query))
-    return TaskPage(
-        items=items, total=total, page=filters.page, size=filters.size
-    )
+    return await paginate(db, query, filters)
 
 
 async def get_board(db: AsyncSession, user_id: int) -> Board:

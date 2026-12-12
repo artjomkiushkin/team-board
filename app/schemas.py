@@ -73,13 +73,16 @@ class TaskUpdate(TypedDict, total=False):
     status: Status
 
 
-class TaskFilters(Input):
+class PageParams(Input):
+    page: int = Field(default=1, ge=1, le=MAX_INT32)
+    size: int = Field(default=20, ge=1, le=100)
+
+
+class TaskFilters(PageParams):
     type: TaskType | None = None
     status: Status | None = None
     author_id: int | None = Field(default=None, gt=0, le=MAX_INT32)
     date: Date | None = None
-    page: int = Field(default=1, ge=1, le=MAX_INT32)
-    size: int = Field(default=20, ge=1, le=100)
 
     @field_validator("date", mode="before")
     @classmethod
@@ -91,11 +94,14 @@ class TaskFilters(Input):
         return value
 
 
-class TaskPage(BaseModel):
-    items: list[TaskRead]
+class Page(BaseModel):
     total: int
     page: int
     size: int
+
+
+class TaskPage(Page):
+    items: list[TaskRead]
 
 
 class Board(BaseModel):
