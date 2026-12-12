@@ -1,3 +1,4 @@
+import re
 from datetime import date as Date
 from datetime import datetime
 from typing import Annotated, Literal, TypedDict
@@ -8,6 +9,7 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    field_validator,
     with_config,
 )
 
@@ -78,6 +80,16 @@ class TaskFilters(Input):
     date: Date | None = None
     page: int = Field(default=1, ge=1, le=MAX_INT32)
     size: int = Field(default=20, ge=1, le=100)
+
+    @field_validator("date", mode="before")
+    @classmethod
+    def check_date(cls, value):
+        if isinstance(value, str) and not re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value
+        ):
+            raise ValueError("Укажите дату в формате ГГГГ-ММ-ДД")
+        return value
+
 
 class TaskPage(BaseModel):
     items: list[TaskRead]

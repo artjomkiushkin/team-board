@@ -40,7 +40,8 @@ async def test_filters_and_pages(api, team):
         assert [item["id"] for item in page["items"]] == ids
     await api("GET", "/tasks?size=100", anna)
     invalid = ["size=101", "size=0", "page=0", "status=new", "author_id=-1"]
-    for query in invalid + ["date=2026-02-29"]:
+    dates = ["0", "86400", "2026-02-29", "2026-01-01T00:00:00"]
+    for query in invalid + ["date=" + day for day in dates]:
         await api("GET", "/tasks?" + query, anna, 422)
 
 
