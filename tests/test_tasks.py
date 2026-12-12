@@ -4,6 +4,15 @@ from app.db import session_factory
 from app.models import User, task_members
 
 
+async def check_no_access(api, path, headers):
+    await api("GET", path, headers, 404)
+    await api("PATCH", path, headers, 404, json={"status": "done"})
+    await api("DELETE", path, headers, 404)
+    assert (await api("GET", "/tasks", headers))["total"] == 0
+    assert (await api("GET", "/stats", headers))["total"] == 0
+    assert (await api("GET", "/board", headers))["planned"] == []
+
+
 async def test_task_and_members(api, team):
     (a, anna), (b, boris), (v, vera) = team
     data = {"title": " O'Reilly ", "type": "chore", "member_ids": [v, b]}
@@ -27,10 +36,7 @@ async def test_task_and_members(api, team):
     for ids in [[v], [], [a, v]]:
         result = await api("PATCH", path, anna, json={"member_ids": ids})
         assert result["member_ids"] == ids
-    await api("GET", path, boris, 404)
-    assert (await api("GET", "/tasks", boris))["total"] == 0
-    assert (await api("GET", "/stats", boris))["total"] == 0
-    assert (await api("GET", "/board", boris))["planned"] == []
+    await check_no_access(api, path, boris)
 
     await api("DELETE", path, anna, 204)
     await api("GET", path, anna, 404)
