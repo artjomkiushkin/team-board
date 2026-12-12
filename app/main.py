@@ -2,12 +2,13 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.api import auth, comments, tasks
+from app.api import auth, comments, notifications, tasks
 
 app = FastAPI(title="Панель управления задачами команды")
 app.include_router(auth.router)
 app.include_router(tasks.router)
 app.include_router(comments.router)
+app.include_router(notifications.router)
 
 
 @app.exception_handler(RequestValidationError)

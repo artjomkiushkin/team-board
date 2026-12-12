@@ -128,6 +128,24 @@ class CommentPage(Page):
     items: list[CommentRead]
 
 
+class NotificationFilters(PageParams):
+    unread_only: bool = False
+
+
+class NotificationRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    task_id: int | None
+    message: str
+    created_at: datetime
+    read_at: datetime | None
+
+
+class NotificationPage(Page):
+    items: list[NotificationRead]
+
+
 class Board(BaseModel):
     planned: list[TaskCard] = Field(default_factory=list)
     in_progress: list[TaskCard] = Field(default_factory=list)
