@@ -80,3 +80,7 @@ async def test_guest(api):
     await api("PATCH", "/auth/password", expected=401)
     await api("PATCH", "/tasks/1", expected=401)
     await api("DELETE", "/tasks/1", expected=401)
+    await api("GET", "/tasks/1/comments", expected=401)
+    await api("POST", "/tasks/1/comments", expected=401)
+    await api("PATCH", "/comments/1", expected=401)
+    await api("DELETE", "/comments/1", expected=401)

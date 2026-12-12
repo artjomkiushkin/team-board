@@ -69,3 +69,11 @@ async def team(api):
         headers = {"Authorization": "Bearer " + tokens["access_token"]}
         users.append((user["id"], headers))
     return users
+
+
+@pytest.fixture
+async def task_path(api, team):
+    (a, anna), (b, _), _ = team
+    data = {"title": "Поиск", "type": "bug", "member_ids": [a, b]}
+    task = await api("POST", "/tasks", anna, 201, json=data)
+    return f"/tasks/{task['id']}"
