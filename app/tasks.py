@@ -5,6 +5,7 @@ from sqlalchemy.orm import lazyload
 
 from app.db import paginate
 from app.models import Task, User
+from app.notifications import notify, notify_assignment, notify_changes
 from app.schemas import (
     Board,
     Statistics,
@@ -54,6 +55,8 @@ async def create_task(
         members=members,
     )
     db.add(task)
+    await db.flush()
+    notify_assignment(db, task, set(task.member_ids))
     await db.commit()
     return task
 
@@ -67,10 +70,14 @@ async def update_task(
     changes = data.copy()
     if task.author_id != user_id and set(changes) != {"status"}:
         raise HTTPException(403, "Участник может изменить только статус")
+    old_members = set(task.member_ids)
+    old_status = task.status
     if "member_ids" in changes:
         task.members = await find_members(db, changes.pop("member_ids"))
     for field, value in changes.items():
         setattr(task, field, value)
+    if db.is_modified(task):
+        notify_changes(db, task, user_id, old_members, old_status)
     await db.commit()
     return task
 
@@ -79,6 +86,13 @@ async def delete_task(db: AsyncSession, task_id: int, user_id: int) -> None:
     task = await get_task(db, task_id, user_id, for_update=True)
     if task.author_id != user_id:
         raise HTTPException(403, "Только автор может удалить задачу")
+    notify(
+        db,
+        None,
+        set(task.member_ids),
+        user_id,
+        f"Удалена задача № {task.id} «{task.title}»",
+    )
     await db.delete(task)
     await db.commit()
 
