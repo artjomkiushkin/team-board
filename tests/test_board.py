@@ -5,8 +5,7 @@ from app.db import session_factory
 from app.models import Task
 
 
-async def test_filters_and_pages(api, team):
-    (a, anna), (b, boris), _ = team
+async def create_dated_tasks(a, b):
     start = datetime(2026, 1, 1, tzinfo=ZoneInfo("Europe/Moscow"))
     first = Task(
         title="А", type="bug", status="done", author_id=a, created_at=start
@@ -17,27 +16,38 @@ async def test_filters_and_pages(api, team):
     async with session_factory() as db:
         db.add_all([first, second, third])
         await db.commit()
+    return first.id, second.id, third.id
+
+
+async def check_page(api, headers, query, ids, total):
+    page = await api("GET", "/tasks?" + query, headers)
+    assert page["total"] == total
+    assert [item["id"] for item in page["items"]] == ids
+    return page
+
+
+async def test_filters_and_pages(api, team):
+    (a, anna), (b, boris), _ = team
+    first, second, third = await create_dated_tasks(a, b)
     assert (await api("GET", "/tasks", anna))["total"] == 2
-    await api("PATCH", f"/tasks/{third.id}", boris, json={"member_ids": [a]})
+    await api("PATCH", f"/tasks/{third}", boris, json={"member_ids": [a]})
     filters = f"type=bug&author_id={a}&date=2026-01-01"
     for query, ids in [
-        ("type=bug", [third.id, first.id]),
-        ("date=2026-01-01", [second.id, first.id]),
-        ("status=done", [first.id]),
-        (f"author_id={b}", [third.id]),
-        (filters + "&status=done", [first.id]),
+        ("type=bug", [third, first]),
+        ("date=2026-01-01", [second, first]),
+        ("status=done", [first]),
+        (f"author_id={b}", [third]),
+        (filters + "&status=done", [first]),
         (filters + "&status=planned", []),
     ]:
-        page = await api("GET", "/tasks?" + query, anna)
-        assert page["total"] == len(ids)
-        assert [item["id"] for item in page["items"]] == ids
+        await check_page(api, anna, query, ids, total=len(ids))
 
-    pages = [[third.id], [second.id], [first.id], []]
+    pages = [[third], [second], [first], []]
     for number, ids in enumerate(pages, start=1):
-        page = await api("GET", f"/tasks?size=1&page={number}", anna)
-        assert page["total"] == 3 and page["page"] == number
-        assert page["size"] == 1
-        assert [item["id"] for item in page["items"]] == ids
+        query = f"size=1&page={number}"
+        page = await check_page(api, anna, query, ids, total=3)
+        assert page["page"] == number and page["size"] == 1
+
     await api("GET", "/tasks?size=100", anna)
     invalid = ["size=101", "size=0", "page=0", "status=new", "author_id=-1"]
     dates = ["0", "86400", "2026-02-29", "2026-01-01T00:00:00"]
