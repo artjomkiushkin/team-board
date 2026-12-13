@@ -43,6 +43,23 @@ def check_filters(api: Client, author: dict, task: dict) -> None:
     assert page["total"] == 1 and page["items"][0]["id"] == task["id"]
 
 
+def check_discussion(api: Client, path: str, anna: dict, boris: dict):
+    unread = "/notifications?unread_only=true"
+    (notice,) = api.get(unread, headers=boris).json()["items"]
+    assert f"/tasks/{notice['task_id']}" == path
+    read = f"/notifications/{notice['id']}/read"
+    assert api.patch(read, headers=boris).status_code == 204
+    assert api.get(unread, headers=boris).json()["total"] == 0
+
+    comments = path + "/comments"
+    data = {"text": "Проверяю поиск"}
+    response = api.post(comments, headers=boris, json=data)
+    assert response.status_code == 201
+    assert api.get(comments, headers=anna).json()["items"] == [response.json()]
+    (notice,) = api.get(unread, headers=anna).json()["items"]
+    assert "комментарий" in notice["message"]
+
+
 def check_board(api: Client) -> None:
     _, anna, refresh = register(api, "Анна")
     login_b, boris, _ = register(api, "Борис")
@@ -51,6 +68,7 @@ def check_board(api: Client) -> None:
     path = f"/tasks/{task['id']}"
     assert api.get(path, headers=boris).json() == task
     assert api.delete(path, headers=boris).status_code == 403
+    check_discussion(api, path, anna, boris)
     change = api.patch(path, headers=boris, json={"status": "in_progress"})
     assert change.status_code == 200
     board = api.get("/board", headers=vera).json()
@@ -72,4 +90,4 @@ def check_board(api: Client) -> None:
 if __name__ == "__main__":
     with Client(base_url="http://127.0.0.1:8000", timeout=10) as client:
         check_board(client)
-    print("Задача создана, выполнена и удалена. Статистика проверена.")
+    print("Задача, комментарии, уведомления и статистика проверены.")
