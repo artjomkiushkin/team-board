@@ -74,7 +74,7 @@ async def test_task_validation(api, team):
 
 async def test_guest(api):
     paths = ["/tasks", "/tasks/1", "/board", "/stats"]
-    for path in [*paths, "/users?login=anna"]:
+    for path in [*paths, "/users?login=anna", "/me/recommendations"]:
         await api("GET", path, expected=401)
     await api("POST", "/tasks", expected=401)
     await api("PATCH", "/auth/password", expected=401)

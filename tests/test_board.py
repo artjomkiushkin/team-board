@@ -1,6 +1,8 @@
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
+import pytest
+
 from app.db import session_factory
 from app.models import Task
 
@@ -55,16 +57,28 @@ async def test_filters_and_pages(api, team):
         await api("GET", "/tasks?" + query, anna, 422)
 
 
-async def test_board_and_stats(api, team):
+@pytest.fixture
+def create_task(api, team):
+    _, anna = team[0]
+
+    async def create(title, kind, members, status="planned", by=anna):
+        data = {"title": title, "type": kind, "member_ids": members}
+        task = await api("POST", "/tasks", anna, 201, json=data)
+        if status != "planned":
+            path = f"/tasks/{task['id']}"
+            await api("PATCH", path, by, json={"status": status})
+        return task["id"]
+
+    return create
+
+
+async def test_board_and_stats(api, team, create_task):
     (a, anna), (b, boris), (v, vera) = team
     empty = {"planned": [], "in_progress": [], "done": []}
     assert await api("GET", "/board", anna) == empty
     tasks = [("Поиск", "done"), ("Меню", "done"), ("Корзина", "in_progress")]
     for title, status in tasks:
-        data = {"title": title, "type": "feature", "member_ids": [a, b, v]}
-        task = await api("POST", "/tasks", anna, 201, json=data)
-        path = f"/tasks/{task['id']}"
-        await api("PATCH", path, boris, json={"status": status})
+        await create_task(title, "feature", [a, b, v], status, by=boris)
     board = await api("GET", "/board", anna)
     assert {item["title"] for item in board["done"]} == {"Поиск", "Меню"}
     assert [item["title"] for item in board["in_progress"]] == ["Корзина"]
@@ -79,3 +93,26 @@ async def test_board_and_stats(api, team):
     assert (await api("GET", "/stats", anna))["done"] == 1
     await api("DELETE", path, anna, 204)
     assert (await api("GET", "/stats", anna))["total"] == 2
+
+
+async def test_personal_recommendations(api, team, create_task):
+    (_, anna), (b, boris), (v, vera) = team
+    url = "/me/recommendations"
+    assert await api("GET", url, boris) == []
+
+    await create_task("Первая ошибка", "bug", [b, v], "done")
+    await create_task("Вторая ошибка", "bug", [b], "done")
+    await create_task("Меню", "feature", [b, v], "done")
+    await create_task("Фильтр", "feature", [v], "done")
+    await create_task("Без исполнителя", "bug", [])
+    await create_task("Уже начата", "bug", [b], "in_progress")
+    await create_task("Без опыта", "chore", [b, v])
+    feature = await create_task("Экспорт", "feature", [b, v])
+    bugs = [await create_task(f"Ошибка {i}", "bug", [b, v]) for i in range(6)]
+
+    for user, expected in [(boris, bugs[:5]), (vera, [feature, *bugs[:4]])]:
+        items = await api("GET", url, user)
+        assert [item["task"]["id"] for item in items] == expected
+        assert items[0]["completed_count"] == 2
+        assert items[0]["task"]["type"] in items[0]["reason"]
+    assert await api("GET", url, anna) == []
