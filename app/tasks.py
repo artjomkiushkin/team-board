@@ -1,13 +1,15 @@
 from fastapi import HTTPException
-from sqlalchemy import Date, cast, func, or_, select
+from sqlalchemy import Date, case, cast, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import lazyload
 
+from app.constants import RECOMMENDATION_LIMIT
 from app.db import paginate
 from app.models import Task, User
 from app.notifications import notify, notify_assignment, notify_changes
 from app.schemas import (
     Board,
+    Recommendation,
     Statistics,
     TaskCard,
     TaskCreate,
@@ -142,3 +144,36 @@ async def get_stats(db: AsyncSession, user_id: int) -> Statistics:
     )
     counts = dict((await db.execute(query)).all())
     return Statistics(total=sum(counts.values()), **counts)
+
+
+async def recommendations(
+    db: AsyncSession, user_id: int
+) -> list[Recommendation]:
+    assigned = Task.members.any(User.id == user_id)
+    history = (
+        select(Task.type, func.count(Task.id))
+        .where(assigned, Task.status == "done")
+        .group_by(Task.type)
+    )
+    counts = dict((await db.execute(history)).all())
+    if not counts:
+        return []
+
+    score = case(counts, value=Task.type)
+    query = (
+        select(Task)
+        .options(lazyload(Task.members))
+        .where(
+            assigned, Task.status == "planned", Task.type.in_(counts.keys())
+        )
+        .order_by(score.desc(), Task.created_at, Task.id)
+        .limit(RECOMMENDATION_LIMIT)
+    )
+    return [
+        Recommendation(
+            task=TaskCard.model_validate(task),
+            completed_count=counts[task.type],
+            reason=f"Выполнено задач типа {task.type} — {counts[task.type]}",
+        )
+        for task in await db.scalars(query)
+    ]

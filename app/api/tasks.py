@@ -7,6 +7,7 @@ from app.api import PathId
 from app.db import Database
 from app.schemas import (
     Board,
+    Recommendation,
     Statistics,
     TaskCreate,
     TaskFilters,
@@ -63,3 +64,18 @@ async def board(user: CurrentUser, db: Database) -> Board:
 async def stats(user: CurrentUser, db: Database) -> Statistics:
     """Показывает общее число задач и количество в каждом статусе."""
     return await tasks.get_stats(db, user.id)
+
+
+@router.get("/me/recommendations")
+async def recommendations(
+    user: CurrentUser, db: Database
+) -> list[Recommendation]:
+    """Возвращает до пяти задач со статусом `planned`, назначенных
+    текущему пользователю.
+
+    `completed_count` — число задач того же типа со статусом `done`,
+    где пользователь указан исполнителем. Задачи с нулевым значением
+    в ответ не входят. Сортировка по убыванию `completed_count`,
+    затем по возрастанию `created_at` и `id`.
+    """
+    return await tasks.recommendations(db, user.id)

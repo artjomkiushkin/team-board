@@ -209,3 +209,9 @@ class Refresh(Input):
 class PasswordChange(Input):
     old_password: Password
     new_password: Password
+
+
+class Recommendation(BaseModel):
+    task: TaskCard
+    completed_count: int
+    reason: str
