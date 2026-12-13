@@ -84,3 +84,6 @@ async def test_guest(api):
     await api("POST", "/tasks/1/comments", expected=401)
     await api("PATCH", "/comments/1", expected=401)
     await api("DELETE", "/comments/1", expected=401)
+    await api("GET", "/notifications", expected=401)
+    await api("PATCH", "/notifications/1/read", expected=401)
+    await api("PATCH", "/notifications/read-all", expected=401)
