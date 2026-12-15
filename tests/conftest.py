@@ -9,11 +9,10 @@ from httpx import ASGITransport, AsyncClient
 from sqlalchemy import delete, func, select
 
 from app.db import engine, session_factory
-from app.main import app
 from app.models import Task, User
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope="session")
 async def test_database():
     name = "test_" + uuid4().hex
     admin = await asyncpg.connect()
@@ -37,7 +36,9 @@ async def test_database():
 
 
 @pytest.fixture
-async def api():
+async def api(test_database):
+    from app.main import app
+
     async with session_factory() as db:
         await db.execute(delete(Task))
         await db.execute(delete(User))
