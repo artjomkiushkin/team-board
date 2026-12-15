@@ -1,6 +1,7 @@
 from datetime import UTC, datetime, timedelta
 
 import jwt
+from sqlalchemy import select
 
 from app.constants import JWT_ALGORITHM
 from app.db import session_factory
@@ -21,16 +22,18 @@ async def test_registration_and_search(api):
     assert "private" not in str(error)
     mixed_case = {**profile, "login": "Anna"}
     user = await api("POST", register, expected=201, json=mixed_case)
+    async with session_factory() as db:
+        stored = await db.scalar(select(User).where(User.login == "anna"))
+    assert stored is not None
+    assert stored.id > 0
     assert user == {
-        "id": user["id"],
+        "id": stored.id,
         "login": "anna",
         "first_name": "Анна",
         "last_name": "Иванова",
     }
-    async with session_factory() as db:
-        stored = (await db.get(User, user["id"])).password_hash
-        assert stored.startswith("$argon2id$")
-        assert login["password"] not in stored
+    assert stored.password_hash.startswith("$argon2id$")
+    assert login["password"] not in stored.password_hash
 
     await api("POST", register, expected=409, json=profile)
     bad = {**login, "login": "' OR 1=1 --"}
@@ -65,7 +68,9 @@ async def test_tokens_and_password(api):
     url = "/auth/refresh"
     renewed = await api("POST", url, json=refresh)
     assert renewed["access_token"] != access
-    vera = bearer(renewed["access_token"])
+    again = await api("POST", url, json=refresh)
+    assert again["access_token"] != renewed["access_token"]
+    vera = bearer(again["access_token"])
     await api("GET", "/board", vera)
     for old, new, code in [
         ("wrong-pass", "new-password", 401),
