@@ -1,7 +1,10 @@
-from sqlalchemy import func, select
+import asyncio
+
+from sqlalchemy import func, select, text
 
 from app.db import session_factory
 from app.models import User, task_members
+from app.tasks import get_task
 
 
 async def check_no_access(api, path, headers):
@@ -43,6 +46,33 @@ async def test_task_and_members(api, team):
     async with session_factory() as db:
         assert await db.scalar(select(task_members)) is None
         assert await db.scalar(select(func.count(User.id))) == 3
+
+
+async def test_status_change_during_removal(api, team, create_task):
+    (a, anna), (b, boris), _ = team
+    task_id = await create_task("Поиск", "bug", [b])
+    path = f"/tasks/{task_id}"
+    blocked = text("""
+        SELECT 1 FROM pg_locks
+        WHERE NOT granted AND pg_backend_pid() = ANY(pg_blocking_pids(pid))
+    """)
+
+    async with session_factory() as db:
+        task = await get_task(db, task_id, a, for_update=True)
+        task.members = []
+        await db.flush()
+
+        async with asyncio.timeout(5), asyncio.TaskGroup() as group:
+            group.create_task(
+                api("PATCH", path, boris, 404, json={"status": "done"})
+            )
+            while not await db.scalar(blocked):
+                await asyncio.sleep(0.01)
+            await db.commit()
+
+    saved = await api("GET", path, anna)
+    assert saved["member_ids"] == []
+    assert saved["status"] == "planned"
 
 
 async def test_task_validation(api, team):
