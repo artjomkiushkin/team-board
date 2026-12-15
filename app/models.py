@@ -37,6 +37,16 @@ task_members = Table(
 )
 
 
+task_completions = Table(
+    "task_completions",
+    Base.metadata,
+    Column(
+        "task_id", ForeignKey("tasks.id", ondelete="CASCADE"), primary_key=True
+    ),
+    Column("user_id", ForeignKey("users.id"), primary_key=True),
+)
+
+
 class Task(Base):
     __tablename__ = "tasks"
     __table_args__ = (
@@ -59,6 +69,10 @@ class Task(Base):
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     members: Mapped[list[User]] = relationship(
         secondary=task_members, lazy="selectin", order_by=User.id
+    )
+
+    completed_by: Mapped[list[User]] = relationship(
+        secondary=task_completions, lazy="raise", passive_deletes=True
     )
 
     @property
