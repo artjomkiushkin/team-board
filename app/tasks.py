@@ -18,8 +18,12 @@ from app.schemas import (
 )
 
 
+def assigned_to(user_id: int):
+    return Task.members.any(User.id == user_id)
+
+
 def visible_to(user_id: int):
-    return or_(Task.author_id == user_id, Task.members.any(User.id == user_id))
+    return or_(Task.author_id == user_id, assigned_to(user_id))
 
 
 async def get_task(
@@ -136,44 +140,60 @@ async def get_board(db: AsyncSession, user_id: int) -> Board:
     return board
 
 
-async def get_stats(db: AsyncSession, user_id: int) -> Statistics:
+async def count_tasks_by(
+    db: AsyncSession, column, *conditions
+) -> dict[str, int]:
     query = (
-        select(Task.status, func.count(Task.id))
-        .where(visible_to(user_id))
-        .group_by(Task.status)
+        select(column, func.count(Task.id)).where(*conditions).group_by(column)
     )
-    counts = dict((await db.execute(query)).all())
+    result = await db.execute(query)
+    return dict(result.all())
+
+
+async def get_stats(db: AsyncSession, user_id: int) -> Statistics:
+    counts = await count_tasks_by(db, Task.status, visible_to(user_id))
     return Statistics(total=sum(counts.values()), **counts)
 
 
-async def recommendations(
+async def get_completed_counts(
     db: AsyncSession, user_id: int
-) -> list[Recommendation]:
-    assigned = Task.members.any(User.id == user_id)
-    history = (
-        select(Task.type, func.count(Task.id))
-        .where(assigned, Task.status == "done")
-        .group_by(Task.type)
+) -> dict[str, int]:
+    return await count_tasks_by(
+        db, Task.type, assigned_to(user_id), Task.status == "done"
     )
-    counts = dict((await db.execute(history)).all())
-    if not counts:
-        return []
 
+
+async def get_suggested_tasks(
+    db: AsyncSession, user_id: int, counts: dict[str, int]
+) -> list[Task]:
     score = case(counts, value=Task.type)
     query = (
         select(Task)
         .options(lazyload(Task.members))
         .where(
-            assigned, Task.status == "planned", Task.type.in_(counts.keys())
+            assigned_to(user_id),
+            Task.status == "planned",
+            Task.type.in_(counts.keys()),
         )
         .order_by(score.desc(), Task.created_at, Task.id)
         .limit(RECOMMENDATION_LIMIT)
     )
+    return list(await db.scalars(query))
+
+
+async def recommendations(
+    db: AsyncSession, user_id: int
+) -> list[Recommendation]:
+    counts = await get_completed_counts(db, user_id)
+    if not counts:
+        return []
+
+    tasks = await get_suggested_tasks(db, user_id, counts)
     return [
         Recommendation(
             task=TaskCard.model_validate(task),
             completed_count=counts[task.type],
             reason=f"Выполнено задач типа {task.type} — {counts[task.type]}",
         )
-        for task in await db.scalars(query)
+        for task in tasks
     ]
