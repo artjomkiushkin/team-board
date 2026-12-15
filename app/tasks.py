@@ -150,14 +150,6 @@ async def get_stats(db: AsyncSession, user_id: int) -> Statistics:
     return Statistics(total=sum(counts.values()), **counts)
 
 
-async def get_completed_counts(
-    db: AsyncSession, user_id: int
-) -> dict[str, int]:
-    return await count_tasks_by(
-        db, Task.type, assigned_to(user_id), Task.status == "done"
-    )
-
-
 async def get_suggested_tasks(
     db: AsyncSession, user_id: int, counts: dict[str, int]
 ) -> list[Task]:
@@ -179,7 +171,9 @@ async def get_suggested_tasks(
 async def recommendations(
     db: AsyncSession, user_id: int
 ) -> list[Recommendation]:
-    counts = await get_completed_counts(db, user_id)
+    counts = await count_tasks_by(
+        db, Task.type, assigned_to(user_id), Task.status == "done"
+    )
     if not counts:
         return []
 
