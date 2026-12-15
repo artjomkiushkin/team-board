@@ -47,6 +47,7 @@ async def own_comment(
     if task_id is None:
         raise HTTPException(404, "Комментарий не найден")
     await get_task(db, task_id, user_id, for_update=True)
+    # Пока запрос ждал блокировку задачи, комментарий могли удалить.
     comment = await db.get(Comment, comment_id)
     if comment is None:
         raise HTTPException(404, "Комментарий не найден")

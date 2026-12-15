@@ -65,6 +65,7 @@ async def change_password(
         raise HTTPException(422, "Новый пароль совпадает с текущим")
 
     new_hash = await hash_password(data.new_password)
+    # Если другой запрос уже сменил пароль, не перезаписываем его.
     result = await db.execute(
         update(User)
         .where(User.id == user.id, User.token_version == user.token_version)

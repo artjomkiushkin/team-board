@@ -66,6 +66,7 @@ async def test_status_change_during_removal(api, team, create_task):
             group.create_task(
                 api("PATCH", path, boris, 404, json={"status": "done"})
             )
+            # Анна сохраняет изменения, пока Борис пытается закрыть задачу.
             while not await db.scalar(blocked):
                 await asyncio.sleep(0.01)
             await db.commit()

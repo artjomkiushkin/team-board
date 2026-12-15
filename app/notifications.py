@@ -39,6 +39,7 @@ def notify_changes(
     members = set(task.member_ids)
     notify_assignment(db, task, members - old_members)
     removed = old_members - members
+    # Бывшему исполнителю не показываем новое название задачи.
     cancellation = f"Отменено назначение на задачу № {task.id}"
     notify(db, task.id, removed, actor_id, cancellation)
 

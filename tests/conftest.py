@@ -26,6 +26,7 @@ async def test_database():
                 check=True,
             )
             async with engine.connect() as conn:
+                # Перед очисткой таблиц проверяем имя тестовой базы.
                 current = await conn.scalar(select(func.current_database()))
                 assert current == name
             yield

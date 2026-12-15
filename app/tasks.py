@@ -32,6 +32,7 @@ async def get_task(
     task = await db.get(
         Task, task_id, with_for_update=for_update, populate_existing=True
     )
+    # Пока запрос ждал блокировку, автор мог сменить исполнителей.
     if task is None or (
         task.author_id != user_id and user_id not in task.member_ids
     ):
@@ -107,6 +108,7 @@ def get_task_conditions(user_id: int, filters: TaskFilters):
     if filters.author_id:
         conditions.append(Task.author_id == filters.author_id)
     if filters.date:
+        # День создания задачи определяем по московскому времени.
         local_time = func.timezone("Europe/Moscow", Task.created_at)
         conditions.append(cast(local_time, Date) == filters.date)
     return conditions
