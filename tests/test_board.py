@@ -99,3 +99,34 @@ async def test_personal_recommendations(api, team, create_task):
         assert items[0]["completed_count"] == 2
         assert items[0]["task"]["type"] in items[0]["reason"]
     assert await api("GET", url, anna) == []
+
+
+async def test_reassign_completed_task(api, team, create_task):
+    (_, anna), (b, boris), (v, vera) = team
+    task_id = await create_task("Поиск", "bug", [b], "done", by=boris)
+    path = f"/tasks/{task_id}"
+    bug = await create_task("Фильтр", "bug", [b, v])
+    feature = await create_task("Экспорт", "feature", [b, v])
+
+    async def recommendations(user):
+        items = await api("GET", "/me/recommendations", user)
+        return [item["task"]["id"] for item in items]
+
+    changes = {"member_ids": [v], "status": "done"}
+    await api("PATCH", path, anna, json=changes)
+    await api("GET", path, boris, 404)
+    assert await recommendations(boris) == [bug]
+    assert await recommendations(vera) == []
+
+    await api("PATCH", path, anna, json={"type": "feature"})
+    assert await recommendations(boris) == [feature]
+    assert await recommendations(vera) == []
+
+    await api("PATCH", path, vera, json={"status": "in_progress"})
+    assert await recommendations(boris) == []
+    await api("PATCH", path, vera, json={"status": "done"})
+    assert await recommendations(vera) == [feature]
+    assert await recommendations(boris) == []
+
+    await api("DELETE", path, anna, 204)
+    assert await recommendations(vera) == []
