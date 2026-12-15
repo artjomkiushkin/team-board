@@ -79,6 +79,11 @@ async def update_task(
         setattr(task, field, value)
     if db.is_modified(task):
         notify_changes(db, task, user_id, old_members, old_status)
+
+    # Задача засчитывается тем, кто был исполнителем при ее закрытии.
+    if task.status != old_status and "done" in (old_status, task.status):
+        await db.refresh(task, ["completed_by"])
+        task.completed_by = list(task.members) if task.status == "done" else []
     await db.commit()
     return task
 
@@ -167,7 +172,10 @@ async def recommendations(
     db: AsyncSession, user_id: int
 ) -> list[Recommendation]:
     counts = await count_tasks_by(
-        db, Task.type, assigned_to(user_id), Task.status == "done"
+        db,
+        Task.type,
+        Task.completed_by.any(User.id == user_id),
+        Task.status == "done",
     )
     if not counts:
         return []
