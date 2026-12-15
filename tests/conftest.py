@@ -73,8 +73,22 @@ async def team(api):
 
 
 @pytest.fixture
-async def task_path(api, team):
-    (a, anna), (b, _), _ = team
-    data = {"title": "Поиск", "type": "bug", "member_ids": [a, b]}
-    task = await api("POST", "/tasks", anna, 201, json=data)
-    return f"/tasks/{task['id']}"
+def create_task(api, team):
+    _, anna = team[0]
+
+    async def create(title, kind, members, status="planned", by=anna):
+        data = {"title": title, "type": kind, "member_ids": members}
+        task = await api("POST", "/tasks", anna, 201, json=data)
+        if status != "planned":
+            path = f"/tasks/{task['id']}"
+            await api("PATCH", path, by, json={"status": status})
+        return task["id"]
+
+    return create
+
+
+@pytest.fixture
+async def task_path(create_task, team):
+    (a, _), (b, _), _ = team
+    task_id = await create_task("Поиск", "bug", [a, b])
+    return f"/tasks/{task_id}"

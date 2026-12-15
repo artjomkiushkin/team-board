@@ -73,17 +73,27 @@ async def test_task_validation(api, team):
 
 
 async def test_guest(api):
-    paths = ["/tasks", "/tasks/1", "/board", "/stats"]
-    for path in [*paths, "/users?login=anna", "/me/recommendations"]:
-        await api("GET", path, expected=401)
-    await api("POST", "/tasks", expected=401)
-    await api("PATCH", "/auth/password", expected=401)
-    await api("PATCH", "/tasks/1", expected=401)
-    await api("DELETE", "/tasks/1", expected=401)
-    await api("GET", "/tasks/1/comments", expected=401)
-    await api("POST", "/tasks/1/comments", expected=401)
-    await api("PATCH", "/comments/1", expected=401)
-    await api("DELETE", "/comments/1", expected=401)
-    await api("GET", "/notifications", expected=401)
-    await api("PATCH", "/notifications/1/read", expected=401)
-    await api("PATCH", "/notifications/read-all", expected=401)
+    paths = {
+        "GET": [
+            "/tasks",
+            "/tasks/1",
+            "/board",
+            "/stats",
+            "/users?login=anna",
+            "/me/recommendations",
+            "/tasks/1/comments",
+            "/notifications",
+        ],
+        "POST": ["/tasks", "/tasks/1/comments"],
+        "PATCH": [
+            "/auth/password",
+            "/tasks/1",
+            "/comments/1",
+            "/notifications/1/read",
+            "/notifications/read-all",
+        ],
+        "DELETE": ["/tasks/1", "/comments/1"],
+    }
+    for method, urls in paths.items():
+        for url in urls:
+            await api(method, url, expected=401)

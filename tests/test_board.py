@@ -1,8 +1,6 @@
 from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
-import pytest
-
 from app.db import session_factory
 from app.models import Task
 
@@ -55,21 +53,6 @@ async def test_filters_and_pages(api, team):
     dates = ["0", "86400", "2026-02-29", "2026-01-01T00:00:00"]
     for query in invalid + ["date=" + day for day in dates]:
         await api("GET", "/tasks?" + query, anna, 422)
-
-
-@pytest.fixture
-def create_task(api, team):
-    _, anna = team[0]
-
-    async def create(title, kind, members, status="planned", by=anna):
-        data = {"title": title, "type": kind, "member_ids": members}
-        task = await api("POST", "/tasks", anna, 201, json=data)
-        if status != "planned":
-            path = f"/tasks/{task['id']}"
-            await api("PATCH", path, by, json={"status": status})
-        return task["id"]
-
-    return create
 
 
 async def test_board_and_stats(api, team, create_task):
