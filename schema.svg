@@ -1,0 +1,160 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="1016" viewBox="0 0 1340 1016" role="img" aria-labelledby="title description">
+<title id="title">Канбан-доска команды. Схема базы данных</title>
+<desc id="description">У задачи один автор. Текущие исполнители и исполнители на момент закрытия хранятся отдельно. Комментарий связан с задачей и автором. Уведомление принадлежит получателю и может ссылаться на задачу.</desc>
+<rect width="1340" height="1016" fill="#f6f8fc"/>
+<g font-family="Arial, sans-serif" font-size="16" fill="#172f47">
+<path d="M374 462 V42 H966 V462" fill="none" stroke="#718aa4" stroke-width="2" stroke-linejoin="round"/>
+<text x="670" y="32" text-anchor="middle" fill="#375675" font-size="17" font-weight="600">Автор задачи</text>
+<text x="360" y="440" text-anchor="end" fill="#375675" font-size="16" font-weight="400">1</text>
+<text x="980" y="440" text-anchor="start" fill="#172f47" font-size="16" font-weight="400">0..*</text>
+<path d="M396 506 H432 V171 H488" fill="none" stroke="#718aa4" stroke-width="2" stroke-linejoin="round"/>
+<text x="405" y="498" text-anchor="start" fill="#375675" font-size="15" font-weight="400">1</text>
+<text x="479" y="163" text-anchor="end" fill="#375675" font-size="15" font-weight="400">0..*</text>
+<path d="M396 542 H446 V331 H488" fill="none" stroke="#718aa4" stroke-width="2" stroke-linejoin="round"/>
+<text x="405" y="534" text-anchor="start" fill="#375675" font-size="15" font-weight="400">1</text>
+<text x="479" y="323" text-anchor="end" fill="#375675" font-size="15" font-weight="400">0..*</text>
+<path d="M396 573 H442 V573 H488" fill="none" stroke="#718aa4" stroke-width="2" stroke-linejoin="round"/>
+<text x="405" y="565" text-anchor="start" fill="#375675" font-size="15" font-weight="400">1</text>
+<text x="479" y="565" text-anchor="end" fill="#375675" font-size="15" font-weight="400">0..*</text>
+<path d="M396 651 H440 V824 H488" fill="none" stroke="#718aa4" stroke-width="2" stroke-linejoin="round"/>
+<text x="405" y="643" text-anchor="start" fill="#375675" font-size="15" font-weight="400">1</text>
+<text x="479" y="816" text-anchor="end" fill="#375675" font-size="15" font-weight="400">0..*</text>
+<path d="M944 506 H908 V138 H852" fill="none" stroke="#718aa4" stroke-width="2" stroke-linejoin="round"/>
+<text x="935" y="498" text-anchor="end" fill="#375675" font-size="15" font-weight="400">1</text>
+<text x="861" y="130" text-anchor="start" fill="#375675" font-size="15" font-weight="400">0..*</text>
+<path d="M944 542 H894 V298 H852" fill="none" stroke="#718aa4" stroke-width="2" stroke-linejoin="round"/>
+<text x="935" y="534" text-anchor="end" fill="#375675" font-size="15" font-weight="400">1</text>
+<text x="861" y="290" text-anchor="start" fill="#375675" font-size="15" font-weight="400">0..*</text>
+<path d="M944 575 H886 V540 H852" fill="none" stroke="#718aa4" stroke-width="2" stroke-linejoin="round"/>
+<text x="935" y="567" text-anchor="end" fill="#375675" font-size="15" font-weight="400">1</text>
+<text x="861" y="532" text-anchor="start" fill="#375675" font-size="15" font-weight="400">0..*</text>
+<path d="M944 651 H900 V857 H852" fill="none" stroke="#718aa4" stroke-width="2" stroke-linejoin="round"/>
+<text x="935" y="643" text-anchor="end" fill="#375675" font-size="15" font-weight="400">0..1</text>
+<text x="861" y="849" text-anchor="start" fill="#375675" font-size="15" font-weight="400">0..*</text>
+<g transform="translate(32 462)"><rect width="364" height="252" rx="10" fill="white" stroke="#bccddd"/><path d="M0 10 Q0 0 10 0 H354 Q364 0 364 10 V45 H0Z" fill="#215279"/>
+<text x="18" y="30" text-anchor="start" fill="white" font-size="21" font-weight="700">users</text>
+<text x="16" y="70" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">PK</text>
+<text x="79" y="70" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">id</text>
+<text x="346" y="70" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+<path d="M14 81H350" stroke="#e1e9f1"/>
+<text x="79" y="103" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">first_name</text>
+<text x="346" y="103" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">varchar(80)</text>
+<path d="M14 114H350" stroke="#e1e9f1"/>
+<text x="79" y="136" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">last_name</text>
+<text x="346" y="136" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">varchar(80)</text>
+<path d="M14 147H350" stroke="#e1e9f1"/>
+<text x="16" y="169" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">UQ</text>
+<text x="79" y="169" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">login</text>
+<text x="346" y="169" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">varchar(40)</text>
+<path d="M14 180H350" stroke="#e1e9f1"/>
+<text x="79" y="202" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">password_hash</text>
+<text x="346" y="202" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">varchar</text>
+<path d="M14 213H350" stroke="#e1e9f1"/>
+<text x="79" y="235" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">token_version</text>
+<text x="346" y="235" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+</g>
+<g transform="translate(944 462)"><rect width="364" height="285" rx="10" fill="white" stroke="#bccddd"/><path d="M0 10 Q0 0 10 0 H354 Q364 0 364 10 V45 H0Z" fill="#215279"/>
+<text x="18" y="30" text-anchor="start" fill="white" font-size="21" font-weight="700">tasks</text>
+<text x="16" y="70" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">PK</text>
+<text x="79" y="70" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">id</text>
+<text x="346" y="70" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+<path d="M14 81H350" stroke="#e1e9f1"/>
+<text x="16" y="103" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">FK</text>
+<text x="79" y="103" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">author_id</text>
+<text x="346" y="103" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+<path d="M14 114H350" stroke="#e1e9f1"/>
+<text x="79" y="136" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">title</text>
+<text x="346" y="136" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">varchar(200)</text>
+<path d="M14 147H350" stroke="#e1e9f1"/>
+<text x="79" y="169" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">description</text>
+<text x="346" y="169" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">varchar(2000)</text>
+<path d="M14 180H350" stroke="#e1e9f1"/>
+<text x="79" y="202" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">type</text>
+<text x="346" y="202" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">varchar(20)</text>
+<path d="M14 213H350" stroke="#e1e9f1"/>
+<text x="79" y="235" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">status</text>
+<text x="346" y="235" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">varchar(20)</text>
+<path d="M14 246H350" stroke="#e1e9f1"/>
+<text x="79" y="268" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">created_at</text>
+<text x="346" y="268" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">timestamptz</text>
+</g>
+<g transform="translate(488 73)"><rect width="364" height="120" rx="10" fill="white" stroke="#bccddd"/><path d="M0 10 Q0 0 10 0 H354 Q364 0 364 10 V45 H0Z" fill="#136f6c"/>
+<text x="18" y="30" text-anchor="start" fill="white" font-size="21" font-weight="700">task_members</text>
+<text x="16" y="70" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">PK, FK</text>
+<text x="79" y="70" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">task_id</text>
+<text x="346" y="70" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+<path d="M14 81H350" stroke="#e1e9f1"/>
+<text x="16" y="103" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">PK, FK</text>
+<text x="79" y="103" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">user_id</text>
+<text x="346" y="103" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+</g>
+<g transform="translate(488 233)"><rect width="364" height="120" rx="10" fill="white" stroke="#bccddd"/><path d="M0 10 Q0 0 10 0 H354 Q364 0 364 10 V45 H0Z" fill="#136f6c"/>
+<text x="18" y="30" text-anchor="start" fill="white" font-size="21" font-weight="700">task_completions</text>
+<text x="16" y="70" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">PK, FK</text>
+<text x="79" y="70" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">task_id</text>
+<text x="346" y="70" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+<path d="M14 81H350" stroke="#e1e9f1"/>
+<text x="16" y="103" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">PK, FK</text>
+<text x="79" y="103" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">user_id</text>
+<text x="346" y="103" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+</g>
+<g transform="translate(488 442)"><rect width="364" height="252" rx="10" fill="white" stroke="#bccddd"/><path d="M0 10 Q0 0 10 0 H354 Q364 0 364 10 V45 H0Z" fill="#136f6c"/>
+<text x="18" y="30" text-anchor="start" fill="white" font-size="21" font-weight="700">comments</text>
+<text x="16" y="70" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">PK</text>
+<text x="79" y="70" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">id</text>
+<text x="346" y="70" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+<path d="M14 81H350" stroke="#e1e9f1"/>
+<text x="16" y="103" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">FK</text>
+<text x="79" y="103" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">task_id</text>
+<text x="346" y="103" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+<path d="M14 114H350" stroke="#e1e9f1"/>
+<text x="16" y="136" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">FK</text>
+<text x="79" y="136" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">author_id</text>
+<text x="346" y="136" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+<path d="M14 147H350" stroke="#e1e9f1"/>
+<text x="79" y="169" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">text</text>
+<text x="346" y="169" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">varchar(2000)</text>
+<path d="M14 180H350" stroke="#e1e9f1"/>
+<text x="79" y="202" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">created_at</text>
+<text x="346" y="202" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">timestamptz</text>
+<path d="M14 213H350" stroke="#e1e9f1"/>
+<text x="79" y="235" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">updated_at</text>
+<text x="346" y="235" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">timestamptz ?</text>
+</g>
+<g transform="translate(488 726)"><rect width="364" height="252" rx="10" fill="white" stroke="#bccddd"/><path d="M0 10 Q0 0 10 0 H354 Q364 0 364 10 V45 H0Z" fill="#136f6c"/>
+<text x="18" y="30" text-anchor="start" fill="white" font-size="21" font-weight="700">notifications</text>
+<text x="16" y="70" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">PK</text>
+<text x="79" y="70" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">id</text>
+<text x="346" y="70" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+<path d="M14 81H350" stroke="#e1e9f1"/>
+<text x="16" y="103" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">FK</text>
+<text x="79" y="103" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">user_id</text>
+<text x="346" y="103" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int</text>
+<path d="M14 114H350" stroke="#e1e9f1"/>
+<text x="16" y="136" text-anchor="start" fill="#0c736a" font-size="13" font-weight="700">FK</text>
+<text x="79" y="136" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">task_id</text>
+<text x="346" y="136" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">int ?</text>
+<path d="M14 147H350" stroke="#e1e9f1"/>
+<text x="79" y="169" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">message</text>
+<text x="346" y="169" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">varchar</text>
+<path d="M14 180H350" stroke="#e1e9f1"/>
+<text x="79" y="202" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">created_at</text>
+<text x="346" y="202" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">timestamptz</text>
+<path d="M14 213H350" stroke="#e1e9f1"/>
+<text x="79" y="235" text-anchor="start" fill="#152f47" font-size="16" font-weight="400">read_at</text>
+<text x="346" y="235" text-anchor="end" fill="#47617b" font-size="15" font-weight="400">timestamptz ?</text>
+</g>
+<text x="32" y="848" text-anchor="start" fill="#215279" font-size="18" font-weight="700">Обозначения</text>
+<text x="32" y="880" text-anchor="start" fill="#375675" font-size="16" font-weight="400">PK    Первичный ключ</text>
+<text x="32" y="907" text-anchor="start" fill="#375675" font-size="16" font-weight="400">FK    Внешний ключ</text>
+<text x="32" y="934" text-anchor="start" fill="#375675" font-size="16" font-weight="400">UQ    Уникальное значение</text>
+<text x="32" y="961" text-anchor="start" fill="#375675" font-size="16" font-weight="400">?       Допускается NULL</text>
+<text x="32" y="208" text-anchor="start" fill="#215279" font-size="18" font-weight="700">Исполнители</text>
+<text x="32" y="240" text-anchor="start" fill="#375675" font-size="16" font-weight="400">task_members — текущие.</text>
+<text x="32" y="267" text-anchor="start" fill="#375675" font-size="16" font-weight="400">task_completions — на момент закрытия.</text>
+<text x="944" y="848" text-anchor="start" fill="#215279" font-size="18" font-weight="700">При удалении задачи</text>
+<text x="944" y="880" text-anchor="start" fill="#375675" font-size="16" font-weight="400">Назначения, сведения о выполнении</text>
+<text x="944" y="907" text-anchor="start" fill="#375675" font-size="16" font-weight="400">и комментарии удаляются.</text>
+<text x="944" y="934" text-anchor="start" fill="#375675" font-size="16" font-weight="400">Уведомления остаются в списке.</text>
+<text x="944" y="961" text-anchor="start" fill="#375675" font-size="16" font-weight="400">Поле task_id принимает значение NULL.</text>
+</g></svg>
