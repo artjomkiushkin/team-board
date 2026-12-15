@@ -31,13 +31,9 @@ async def create_comment(
     task = await get_task(db, task_id, user_id, for_update=True)
     comment = Comment(task_id=task_id, author_id=user_id, text=text)
     db.add(comment)
-    notify(
-        db,
-        task.id,
-        {task.author_id, *task.member_ids},
-        user_id,
-        f"Новый комментарий к задаче «{task.title}»",
-    )
+    recipients = {task.author_id, *task.member_ids}
+    message = f"Новый комментарий к задаче «{task.title}»"
+    notify(db, task.id, recipients, user_id, message)
     await db.commit()
     return comment
 

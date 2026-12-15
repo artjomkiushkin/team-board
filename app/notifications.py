@@ -25,13 +25,8 @@ def notify(
 
 
 def notify_assignment(db: AsyncSession, task: Task, members: set[int]):
-    notify(
-        db,
-        task.id,
-        members,
-        task.author_id,
-        f"Назначена задача «{task.title}»",
-    )
+    message = f"Назначена задача «{task.title}»"
+    notify(db, task.id, members, task.author_id, message)
 
 
 def notify_changes(
@@ -43,13 +38,10 @@ def notify_changes(
 ) -> None:
     members = set(task.member_ids)
     notify_assignment(db, task, members - old_members)
-    notify(
-        db,
-        task.id,
-        old_members - members,
-        actor_id,
-        f"Отменено назначение на задачу № {task.id}",
-    )
+    removed = old_members - members
+    cancellation = f"Отменено назначение на задачу № {task.id}"
+    notify(db, task.id, removed, actor_id, cancellation)
+
     message = f"Изменена задача «{task.title}»"
     if task.status != old_status:
         message = f"Задача «{task.title}». Статус «{STATUSES[task.status]}»"

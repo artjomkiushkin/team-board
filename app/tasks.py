@@ -87,13 +87,8 @@ async def delete_task(db: AsyncSession, task_id: int, user_id: int) -> None:
     task = await get_task(db, task_id, user_id, for_update=True)
     if task.author_id != user_id:
         raise HTTPException(403, "Только автор может удалить задачу")
-    notify(
-        db,
-        None,
-        set(task.member_ids),
-        user_id,
-        f"Удалена задача № {task.id} «{task.title}»",
-    )
+    message = f"Удалена задача № {task.id} «{task.title}»"
+    notify(db, None, set(task.member_ids), user_id, message)
     await db.delete(task)
     await db.commit()
 
