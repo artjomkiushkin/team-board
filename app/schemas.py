@@ -29,6 +29,12 @@ class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class ReadModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+
+
 def unique_ids(ids: list[int]) -> list[int]:
     if len(ids) != len(set(ids)):
         raise ValueError("Участник указан дважды")
@@ -48,10 +54,7 @@ class TaskCreate(Input):
     type: TaskType
 
 
-class TaskCard(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
+class TaskCard(ReadModel):
     title: str
     type: TaskType
     status: Status
@@ -113,10 +116,7 @@ class CommentInput(Input):
     ]
 
 
-class CommentRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
+class CommentRead(ReadModel):
     task_id: int
     author_id: int
     text: str
@@ -132,10 +132,7 @@ class NotificationFilters(PageParams):
     unread_only: bool = False
 
 
-class NotificationRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
+class NotificationRead(ReadModel):
     task_id: int | None
     message: str
     created_at: datetime
@@ -185,10 +182,7 @@ class Registration(Credentials):
     last_name: Name
 
 
-class UserRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
+class UserRead(ReadModel):
     login: str
     first_name: str
     last_name: str

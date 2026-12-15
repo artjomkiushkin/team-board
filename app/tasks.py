@@ -53,13 +53,8 @@ async def create_task(
     db: AsyncSession, data: TaskCreate, author_id: int
 ) -> Task:
     members = await find_members(db, data.member_ids)
-    task = Task(
-        title=data.title,
-        description=data.description,
-        type=data.type,
-        author_id=author_id,
-        members=members,
-    )
+    fields = data.model_dump(exclude={"member_ids"})
+    task = Task(author_id=author_id, members=members, **fields)
     db.add(task)
     await db.flush()
     notify_assignment(db, task, set(task.member_ids))
