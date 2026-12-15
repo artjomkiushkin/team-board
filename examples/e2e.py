@@ -9,7 +9,8 @@ def register(api: Client, name: str) -> tuple[str, dict, str]:
     login = "user_" + token_hex(6)
     credentials = {"login": login, "password": token_hex(12)}
     profile = {**credentials, "first_name": name, "last_name": "Иванова"}
-    assert api.post("/auth/register", json=profile).status_code == 201
+    registered = api.post("/auth/register", json=profile)
+    assert registered.status_code == 201
     response = api.post("/auth/login", json=credentials)
     tokens = response.raise_for_status().json()
     headers = {"Authorization": "Bearer " + tokens["access_token"]}
@@ -48,14 +49,17 @@ def check_discussion(api: Client, path: str, anna: dict, boris: dict):
     (notice,) = api.get(unread, headers=boris).json()["items"]
     assert f"/tasks/{notice['task_id']}" == path
     read = f"/notifications/{notice['id']}/read"
-    assert api.patch(read, headers=boris).status_code == 204
-    assert api.get(unread, headers=boris).json()["total"] == 0
+    response = api.patch(read, headers=boris)
+    assert response.status_code == 204
+    page = api.get(unread, headers=boris).json()
+    assert page["total"] == 0
 
     comments = path + "/comments"
     data = {"text": "Проверяю поиск"}
     response = api.post(comments, headers=boris, json=data)
     assert response.status_code == 201
-    assert api.get(comments, headers=anna).json()["items"] == [response.json()]
+    page = api.get(comments, headers=anna).json()
+    assert page["items"] == [response.json()]
     (notice,) = api.get(unread, headers=anna).json()["items"]
     assert "комментарий" in notice["message"]
 
@@ -66,8 +70,10 @@ def check_board(api: Client) -> None:
     login_v, vera, _ = register(api, "Вера")
     task = create_task(api, anna, [login_b, login_v])
     path = f"/tasks/{task['id']}"
-    assert api.get(path, headers=boris).json() == task
-    assert api.delete(path, headers=boris).status_code == 403
+    response = api.get(path, headers=boris)
+    assert response.json() == task
+    response = api.delete(path, headers=boris)
+    assert response.status_code == 403
     check_discussion(api, path, anna, boris)
     change = api.patch(path, headers=boris, json={"status": "in_progress"})
     assert change.status_code == 200
@@ -80,11 +86,15 @@ def check_board(api: Client) -> None:
     anna = {"Authorization": "Bearer " + token.json()["access_token"]}
     check_filters(api, anna, task)
     for headers in [anna, boris, vera]:
-        assert api.get("/stats", headers=headers).json()["done"] == 1
+        stats = api.get("/stats", headers=headers).json()
+        assert stats["done"] == 1
 
-    assert api.delete(path, headers=anna).status_code == 204
-    assert api.get(path, headers=boris).status_code == 404
-    assert api.get("/stats", headers=anna).json()["done"] == 0
+    response = api.delete(path, headers=anna)
+    assert response.status_code == 204
+    response = api.get(path, headers=boris)
+    assert response.status_code == 404
+    stats = api.get("/stats", headers=anna).json()
+    assert stats["done"] == 0
 
 
 if __name__ == "__main__":
