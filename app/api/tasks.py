@@ -50,7 +50,7 @@ async def edit_task(
 
 @router.delete("/tasks/{task_id}", status_code=204)
 async def delete_task(task_id: PathId, user: CurrentUser, db: Database):
-    """Удаляет задачу и ее назначения по запросу автора."""
+    """Удаляет задачу, назначения и комментарии по запросу автора."""
     await tasks.delete_task(db, task_id, user.id)
 
 
@@ -73,9 +73,12 @@ async def recommendations(
     """Возвращает до пяти задач со статусом `planned`, назначенных
     текущему пользователю.
 
-    `completed_count` — число задач того же типа со статусом `done`,
-    где пользователь указан исполнителем. Задачи с нулевым значением
-    в ответ не входят. Сортировка по убыванию `completed_count`,
-    затем по возрастанию `created_at` и `id`.
+    `completed_count` — число закрытых задач того же типа, в которых
+    пользователь был исполнителем на момент закрытия. Если задачу
+    открыли повторно, она не учитывается до следующего закрытия.
+
+    В ответ входят задачи с `completed_count` больше нуля. Сначала идут
+    задачи с наибольшим `completed_count`, при равенстве — более старые
+    по `created_at`, затем с меньшим `id`.
     """
     return await tasks.recommendations(db, user.id)

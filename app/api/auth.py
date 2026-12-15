@@ -31,7 +31,11 @@ async def login(data: Credentials, db: Database) -> Tokens:
 
 @router.post("/auth/refresh")
 async def refresh(data: Refresh, db: Database) -> AccessToken:
-    """Обновляет доступ по действующему refresh-токену."""
+    """Выдает новый access-токен.
+
+    Один refresh-токен можно использовать несколько раз до истечения
+    срока действия или смены пароля.
+    """
     return await auth.refresh(db, data.refresh_token)
 
 

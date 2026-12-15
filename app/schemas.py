@@ -25,6 +25,10 @@ Title = Annotated[
 Description = Annotated[Text, StringConstraints(max_length=2000)]
 
 
+def schema_example(**fields) -> ConfigDict:
+    return ConfigDict(json_schema_extra={"example": fields})
+
+
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -48,6 +52,8 @@ Members = Annotated[
 
 
 class TaskCreate(Input):
+    model_config = schema_example(title="Исправить поиск", type="bug")
+
     member_ids: Members = Field(default_factory=list)
     title: Title
     description: Description = ""
@@ -67,7 +73,10 @@ class TaskRead(TaskCard):
     description: str
 
 
-@with_config(extra="forbid", json_schema_extra={"minProperties": 1})
+@with_config(
+    extra="forbid",
+    json_schema_extra={"minProperties": 1, "example": {"status": "done"}},
+)
 class TaskUpdate(TypedDict, total=False):
     member_ids: Members
     title: Title
@@ -108,6 +117,8 @@ class TaskPage(Page):
 
 
 class CommentInput(Input):
+    model_config = schema_example(text="Исправил поиск. Можно проверять.")
+
     text: Annotated[
         Text,
         StringConstraints(
@@ -173,11 +184,20 @@ Password = Annotated[Text, StringConstraints(min_length=8, max_length=128)]
 
 
 class Credentials(Input):
+    model_config = schema_example(login="anna", password="example-42")
+
     login: Login
     password: Password
 
 
 class Registration(Credentials):
+    model_config = schema_example(
+        login="anna",
+        password="example-42",
+        first_name="Анна",
+        last_name="Иванова",
+    )
+
     first_name: Name
     last_name: Name
 
@@ -197,15 +217,36 @@ class Tokens(AccessToken):
 
 
 class Refresh(Input):
+    model_config = schema_example(
+        refresh_token="refresh_token из ответа POST /auth/login"
+    )
+
     refresh_token: Text
 
 
 class PasswordChange(Input):
+    model_config = schema_example(
+        old_password="example-42", new_password="example-43"
+    )
+
     old_password: Password
     new_password: Password
 
 
 class Recommendation(BaseModel):
+    model_config = schema_example(
+        task={
+            "id": 7,
+            "title": "Исправить поиск",
+            "type": "bug",
+            "status": "planned",
+            "author_id": 1,
+            "created_at": "2026-01-01T09:00:00Z",
+        },
+        completed_count=3,
+        reason="Выполнено задач типа bug — 3",
+    )
+
     task: TaskCard
     completed_count: int
     reason: str
