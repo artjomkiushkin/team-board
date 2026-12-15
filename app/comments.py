@@ -5,19 +5,21 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import paginate
-from app.models import Comment
+from app.models import Comment, Task
 from app.notifications import notify
 from app.schemas import PageParams
-from app.tasks import get_task
+from app.tasks import get_task, visible_to
 
 
 async def list_comments(
     db: AsyncSession, task_id: int, user_id: int, params: PageParams
 ):
     await get_task(db, task_id, user_id)
+    # К моменту чтения комментариев автор мог снять исполнителя с задачи.
     query = (
         select(Comment)
-        .where(Comment.task_id == task_id)
+        .join(Task)
+        .where(Comment.task_id == task_id, visible_to(user_id))
         .order_by(Comment.id)
     )
     return await paginate(db, query, params)

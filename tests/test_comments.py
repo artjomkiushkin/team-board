@@ -1,4 +1,5 @@
-from app.db import session_factory
+from app import comments
+from app.db import paginate, session_factory
 from app.models import Comment
 
 
@@ -43,3 +44,17 @@ async def test_comment_permissions(api, team, task_path):
         await api("PATCH", path, user, 404, json=data)
         await api("DELETE", path, user, 404)
     assert (await api("GET", url, anna))["items"] == [comment]
+
+
+async def test_removal_during_read(api, team, task_path, monkeypatch):
+    (_, anna), (_, boris), _ = team
+    url = task_path + "/comments"
+
+    async def remove_before_page(db, query, params):
+        await api("PATCH", task_path, anna, json={"member_ids": []})
+        await api("POST", url, anna, 201, json={"text": "Новая версия"})
+        return await paginate(db, query, params)
+
+    monkeypatch.setattr(comments, "paginate", remove_before_page)
+    page = await api("GET", url, boris)
+    assert page["total"] == 0 and page["items"] == []
